@@ -1,0 +1,7 @@
+# Binary results go through Git LFS (install git-lfs, then `git lfs install`).
+# The CSVs, machine.txt, agree.txt and summary.md stay plain text on purpose:
+# they are the raw data behind the report and should be readable and diffable
+# in any clone, with or without LFS.
+results/**/*.h5  filter=lfs diff=lfs merge=lfs -text
+results/**/*.png filter=lfs diff=lfs merge=lfs -text
+results/**/*.pdf filter=lfs diff=lfs merge=lfs -text

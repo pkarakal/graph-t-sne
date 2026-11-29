@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENCILK_ROOT: /opt/opencilk-3.0.0
+  # The homework data, if this repository does not carry it itself.
+  DATA_REPO: AUTh-CSAL/graph-t-sne
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clang + mold, all four backends, Cilksan
+            preset: release
+            cilk: "ON"
+          - name: clang + lld
+            preset: release-lld
+            cilk: "OFF"
+          - name: gcc + mold
+            preset: gcc
+            cilk: "OFF"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build clang lld mold libomp-dev \
+            libhdf5-dev libboost-program-options-dev libboost-test-dev
+
+      - name: Cache OpenCilk
+        if: matrix.cilk == 'ON'
+        id: cilk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.OPENCILK_ROOT }}
+          key: opencilk-3.0.0-ubuntu-24.04
+
+      - name: Install OpenCilk
+        if: matrix.cilk == 'ON' && steps.cilk-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p "$OPENCILK_ROOT" && sudo chown "$USER" "$OPENCILK_ROOT"
+          bash scripts/install-opencilk.sh "$OPENCILK_ROOT"
+
+      - name: Get the data
+        run: |
+          if [ -f data/k49_norm_10NN.mat ]; then echo "data in repository"; exit 0; fi
+          git clone --depth 1 --filter=blob:none --sparse \
+            "https://github.com/$DATA_REPO.git" "$RUNNER_TEMP/template"
+          git -C "$RUNNER_TEMP/template" sparse-checkout set data
+          rm -rf data && ln -s "$RUNNER_TEMP/template/data" data
+          ls -l data/
+
+      - name: Configure
+        # Portable code for the runner fleet: no -march=native.
+        run: >
+          cmake --preset ${{ matrix.preset }}
+          -DTSNE_NATIVE=OFF
+          -DTSNE_BUILD_CILK=${{ matrix.cilk }}
+          -DTSNE_CILKSAN=${{ matrix.cilk }}
+          -DTSNE_OPENCILK_ROOT=$OPENCILK_ROOT
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Unit tests
+        run: ctest --test-dir build/${{ matrix.preset }} -L unit --output-on-failure
+
+      - name: Data tests (reference check, bit-identical backends)
+        run: ctest --test-dir build/${{ matrix.preset }} -L "data|large" -j 2 --output-on-failure
+
+      - name: Cilksan race detection
+        if: matrix.cilk == 'ON'
+        run: ctest --test-dir build/${{ matrix.preset }} -L race --output-on-failure
+
+      - name: Timings on the runner (informational)
+        if: matrix.preset == 'release'
+        run: |
+          nproc; lscpu | grep 'Model name'
+          for b in seq pthreads openmp cilk; do
+            ./build/release/bin/tsne_$b data/com-Amazon --reps 2 --csv ci-timings.csv --quiet
+          done
+          cat ci-timings.csv
+
+      - name: Upload timings
+        if: matrix.preset == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-timings
+          path: ci-timings.csv
+
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build clang clang-tidy mold libomp-dev \
+            libhdf5-dev libboost-program-options-dev libboost-test-dev
+      - name: Configure
+        run: >
+          cmake --preset release -DTSNE_NATIVE=OFF -DTSNE_BUILD_CILK=OFF
+          -DTSNE_CLANG_TIDY=ON
+      - name: Build with clang-tidy (warnings are errors, see .clang-tidy)
+        run: cmake --build --preset release
+
+  sanitizers:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ASan + UBSan
+            preset: debug
+          - name: ThreadSanitizer (Pthreads)
+            preset: tsan
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build clang mold libomp-dev \
+            libhdf5-dev libboost-program-options-dev libboost-test-dev
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DTSNE_NATIVE=OFF -DTSNE_BUILD_CILK=OFF
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Unit tests
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          TSAN_OPTIONS: halt_on_error=1
+        run: ctest --test-dir build/${{ matrix.preset }} -L unit --output-on-failure

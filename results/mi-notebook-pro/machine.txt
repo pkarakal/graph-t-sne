@@ -1,0 +1,41 @@
+date: 2026-11-21T21:44:07+02:00
+host: mi-notebook-pro
+CPU(s):                                  8
+Model name:                              Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      4
+Socket(s):                               1
+CPU(s) scaling MHz:                      42%
+CPU max MHz:                             4000.0000
+CPU min MHz:                             400.0000
+L1d cache:                               128 KiB (4 instances)
+L1i cache:                               128 KiB (4 instances)
+L2 cache:                                1 MiB (4 instances)
+L3 cache:                                8 MiB (1 instance)
+Vulnerability L1tf:                      Mitigation; PTE Inversion; VMX conditional cache flushes, SMT vulnerable
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       6.9Gi       3.6Gi       565Mi       5.8Gi       8.6Gi
+Linux 7.2.15-200.fc44.x86_64 x86_64
+
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_COMPILER:UNINITIALIZED=clang++
+CMAKE_CXX_COMPILER_AR:FILEPATH=/usr/bin/llvm-ar-22
+CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS:FILEPATH=/usr/bin/clang-scan-deps-22
+CMAKE_CXX_COMPILER_RANLIB:FILEPATH=/usr/bin/llvm-ranlib-22
+CMAKE_LINKER_TYPE:UNINITIALIZED=MOLD
+TSNE_CILK_CXX:FILEPATH=/home/pkarakal/.local/opt/opencilk-3.0.0/bin/clang++
+TSNE_NATIVE:BOOL=ON
+TSNE_STRICT_FP:BOOL=ON
+//ADVANCED property for variable: CMAKE_CXX_COMPILER
+CMAKE_CXX_COMPILER-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_AR
+CMAKE_CXX_COMPILER_AR-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS
+CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS-ADVANCED:INTERNAL=1
+//ADVANCED property for variable: CMAKE_CXX_COMPILER_RANLIB
+CMAKE_CXX_COMPILER_RANLIB-ADVANCED:INTERNAL=1
+clang version 22.1.8 (Fedora 22.1.8-4.fc44)
+clang version 19.1.7 (https://github.com/OpenCilk/opencilk-project cd8ccfc1fd8293654dde7bf26657f08f89c7e54b)
+
+compile command (tsne_openmp):
+"command": "/usr/lib64/ccache/clang++ -I/home/pkarakal/Desktop/Projects/ECE/pds/graph-t-sne/src -O3 -DNDEBUG -std=c++20 -O3 -march=native -fno-math-errno -fopenmp-simd -ffp-contract=off -Wall -Wextra -Wpedantic -fopenmp=libomp -o CMakeFiles/tsne_openmp.dir/src/backends/openmp.cpp.o -c /home/pkarakal/Desktop/Projects/ECE/pds/graph-t-sne/src/backends/openmp.cpp"

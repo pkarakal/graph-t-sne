@@ -1,0 +1,36 @@
+---
+# Same base as the other PDS repos (clang-diagnostic, clang-analyzer), plus
+# the groups that find real bugs in numeric/parallel code. Style-only checks
+# (readability-*, modernize-use-trailing-return-type, ...) are left out.
+Checks: >
+  clang-diagnostic-*,
+  clang-analyzer-*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  performance-*,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-using,
+  modernize-redundant-void-arg,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-slicing,
+  misc-redundant-expression,
+  misc-unused-using-decls,
+  readability-container-size-empty,
+  readability-redundant-string-init
+# Opt-in (TSNE_CLANG_TIDY=ON), so when it runs it is strict.
+WarningsAsErrors: '*'
+# Only our own headers; never Boost, HDF5 or the standard library.
+HeaderFilterRegex: '.*/(src|tests)/.*'
+FormatStyle: none
+CheckOptions:
+  - key:   bugprone-assert-side-effect.AssertMacros
+    value: 'assert,BOOST_TEST,BOOST_CHECK,BOOST_REQUIRE'
+  - key:   performance-unnecessary-value-param.AllowedTypes
+    value: 'std::span'
+  - key:   modernize-use-nullptr.NullMacros
+    value: 'NULL'
+...
